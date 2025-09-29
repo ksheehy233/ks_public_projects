@@ -1,0 +1,420 @@
+---
+title: "Final Paper Appendix"
+author: "Kathleen Sheehy"
+date: "2025-07-3"
+output:
+  html_document: default
+  pdf_document: default
+---
+
+```{r setup, include=TRUE}
+
+pacman::p_load(tidyverse, haven, tinytex, knitr, rmarkdown, stats, modelsummary)
+
+knitr::opts_chunk$set(root.dir = "~/Desktop/Social Statistics",
+                      echo = TRUE, # after you knit the document, change this to echo = TRUE to create the appendix
+                      warning = FALSE,
+                      message= FALSE)
+
+
+```
+
+# Introduction
+
+- Explain your research question here. Talk about why it is important
+
+My research question is: "How does a respondent's highest educational degree affect 
+the number of hours they worked last week?" This is important because I want to see
+if attaining a specific amount of education allows someone to work more hours or fewer hours.
+In other words, does attaining a specific degree enable someone to work less because they get
+paid more for their time?  Or does attaining a specific degree lead to someone working more 
+hours because positions that necessitate higher degrees sometimes have more strenuous schedules, 
+like doctors and lawyers?  Is there "sweet spot" where earning a specific kind of degree gives 
+someone the greatest chance of working 40 hours a week?
+
+- State information from three academic sources related to your research question
+
+1.) This article called "Burnout and Satisfaction With Work-Life Balance Among US Physicians Relative to the 
+General US Population" specifically references data that indicates, "Physicians worked a median of 10 hours more per week than population controls (50 vs 40 hours)." This is a specific example of a profession that both requires 
+higher levels of education and also requires people to work more hours per week than the general population.
+
+Shanafelt TD, Boone S, Tan L, et al. Burnout and Satisfaction With Work-Life Balance Among US Physicians Relative to the General US Population. Arch Intern Med. 2012;172(18):1377–1385. doi:10.1001/archinternmed.2012.3199
+
+https://jamanetwork.com/journals/jamainternalmedicine/fullarticle/1351351#google_vignette
+
+2.) This article called, "Work of the Past, Work of the Future" specifically highlights the consequences of 
+automation on jobs available to non-college educated workers.  Over time, the reduction of well paying jobs for non-college educated workers has, "shunt[ed] non-college workers out of specialized middle-skill occupations into low-wage occupations that require only generic skills."  Potential consequences could include: 
+  a.) People without college degrees must work more hours because they get paid less per hour.
+  b.) People without college degrees are working fewer hours because fewer jobs are available to them.
+
+Autor, David H. 2019. "Work of the Past, Work of the Future." AEA Papers and Proceedings 109: 1–32.
+DOI: 10.1257/pandp.20191110
+
+https://www.aeaweb.org/articles?id=10.1257/pandp.20191110
+
+3.) This Canadian paper titled, "Wages and Full-time Employment Rates of Young High School Graduates and Bachelor’s Degree Holders, 1997 to 2012" describes "a widening of differences in full-time paid employment rates between [High School Graduates] and [Bachelor's Degree Holders.] Specifically, "full-time paid employment rates of young male bachelor’s degree holders exceeded those of young male high school graduates by 7.4 percentage points." If full-time employment rates are increasing for male Bachelor's Degree Holders over male High School graduates in Canada, it is possible the same pattern exists in the United States.
+
+Frenette, Marc and Morissette, René. 2014. "Wages and Full-time Employment Rates of Young High School Graduates and Bachelor’s Degree Holders, 1997 to 2012." Statistics Canada. ISBN: 978-1-100-23586-8
+
+https://www.academia.edu/download/116162042/statscandoc.pdf
+
+- State a hypothesis, what do you think the answer to your research question is going to be?
+
+I hypothesize that people with fewer years of education attained and people with greater years of education 
+attained will both have worked more hours on average last week than people who have a Bachelor's Degree as their highest level of education.
+
+# Data and Measures
+
+```{r data reduction, include = TRUE}
+
+# change to include = TRUE to create the appendix
+
+GSS2018 <- read_dta("GSS2018.dta") |>
+  zap_label() |>
+  zap_labels()
+
+ks.project.data <- GSS2018 |>
+  select(hrs1, degree, preteen, sex, region)
+
+ks.pd2 <- ks.project.data |>
+  filter(!is.na(hrs1)) |>
+  filter(!is.na(preteen)) |>
+  filter(!is.na(degree)) |>
+  filter(!is.na(sex)) |>
+  filter(!is.na(region))
+
+```
+
+- What year of the GSS did you use? Did you drop any individuals from your sample? (Only include women, drop missing values)
+
+I used the 2018 GSS data, and I dropped all missing values from the dataset.
+
+- What is your final sample size? 
+
+My final sample size is 1360.
+
+- What is your outcome variable and explanatory variable. Why did you choose these to answer your research question?
+
+My outcome variable is: "hrs1" - Number of hours worked last week
+
+My explanatory variable is: "degree" - Highest Degree of the respondent
+
+I chose these variables because I am curious about how a respondent's highest degree may have a significant impact on the number of hours they worked last week.  This is also from 2018, so this is the last of the pre-COVID-19 GSS data on this subject.
+
+- What three co-variates did you choose? Why did you choose to include them?
+
+My three covariates are: 
+  "preteen" - Household members 6 thru 12 yrs old
+  "sex" - Sex of respondent
+  "region" - Region of respondent
+  
+I chose these three covariates because I am aware that on average, women still do more housework and childcare compared to their male partners, even if both parents are working.  I wonder if women with more preteens in the 
+household work fewer hours, regardless of the woman's highest degree obtained.  Alternatively, perhaps these women do still work as many hours a man with the same level of education and the same number of preteens in the house. I am also curious to see if this varies by region in the United States.
+
+```{r data cleaning and coding, include = TRUE, echo = TRUE}
+
+# change to include = TRUE to create the appendix
+
+# code that you used to recode your variables
+
+ks.pd3 <- ks.pd2 |>
+  mutate(degree = case_when(degree == 0 ~ "Less than high school",
+                           degree == 1 ~ "High School",
+                           degree == 2 ~ "Associate/junior college",
+                           degree == 3 ~ "Bachelor's",
+                           degree == 4 ~ "Graduate")) |>
+  mutate(degree = factor(degree, levels = c(
+    "Less than high school",
+    "High School",
+    "Associate/junior college",
+    "Bachelor's",
+    "Graduate")))
+
+ks.pd4 <- ks.pd3 |>
+  mutate(sex = case_when(sex == 1 ~ "MALE",
+                         sex == 2 ~ "FEMALE")) |>
+  mutate(sex = factor(sex, levels = c(
+    "MALE",
+    "FEMALE")))
+
+ks.pd <- ks.pd4 |>
+  mutate(region = case_when(region == 1 ~ "New England",
+                            region == 2 ~ "Middle Atlantic",
+                            region == 3 ~ "East North Central",
+                            region == 4 ~ "West North Central",
+                            region == 5 ~ "South Atlantic",
+                            region == 6 ~ "East South Central",
+                            region == 7 ~ "West South Central",
+                            region == 8 ~ "Mountain",
+                            region == 9 ~ "Pacific")) |>
+  mutate(region = factor(region, levels = c(
+    "New England",
+    "Middle Atlantic",
+    "East North Central",
+    "West North Central",
+    "South Atlantic",
+    "East South Central",
+    "West South Central",
+    "Mountain",
+    "Pacific")))
+
+
+```
+
+- Did you make any changes to the original form of the variable as they appear in the GSS?
+
+I recoded the sex, region, and degree variables from numerical values to categorial values.  
+
+- Why did you make these changes? (Categorical, binary variable, create an index, etc.)
+
+I also changed the sex, region, and degree variables to factor variables so that I can run summary statistics that will not generate meaningless values such as, "the average degree value is 1.5."  This doesn't mean anything in the data set because "1" originally represented a High School degree, and "2" originally represented an Associate or Junior College degree.  We cannot accurately say that 1.5 for a degree value means that someone completed some of an Associate Degree because that is not what the original survey question was asking.
+
+# Results
+
+## Descriptive Statistics
+```{r summary statistics, include = TRUE, echo = TRUE}
+
+# code displaying summary statistics for outcome variable, explanatory variable and co-variates
+# can also generate a table of summary statistics
+
+# Here is my summary table of the hrs1 statistics
+
+hrs1_stats <- bind_rows(
+  as.list(summary(ks.pd$hrs1)),
+  ) |> 
+  mutate(Variable = c("Hours Worked")) |> 
+  relocate(Variable) 
+
+sd <- rbind(sd(ks.pd$hrs1)) 
+
+hrs1_stats <- cbind(hrs1_stats, sd)
+
+# Display table
+
+hrs1_stats
+
+```
+```{r summary statistics 2, include = TRUE, echo = TRUE}
+
+# Summary of explanatory variable: degree
+
+summary(ks.pd$degree)
+
+# Summary of covariates: sex, region, preteen
+
+summary(ks.pd$sex)
+
+summary(ks.pd$region)
+
+summary(ks.pd$preteen)
+
+```
+
+## Outcome Variable
+```{r outcome variable plot, fig.height=4, fig.width=6, include = TRUE, echo = TRUE}
+
+ggplot(ks.pd, aes(x = hrs1)) +
+  geom_histogram(fill = "lightgreen", color = "black", binwidth = 4) +
+  labs(x = "Hours Worked Last Week", y = "Count", 
+       title = "Hours Worked Last Week by Respondent") +
+  theme(
+    plot.title = element_text(hjust = .5))
+
+
+```
+
+Talk about what the plot shows about your outcome
+
+The most common response to the question of "How many hours did you work last week?" is 40 hours.  The 
+data also appear to be normally distributed, or very close to normally distributed.
+
+
+## Main Explanatory Variable
+```{r explanatory variable plot, fig.height=4, fig.width=6, include = TRUE, echo = TRUE}
+
+# explanatory variable plot code
+
+ggplot(ks.pd, aes(x = degree)) +
+  geom_bar(fill = "pink", color = "black") +
+  labs(x = "Respondent's Degree", y = "Count", 
+       title = "Count of Respondent's Degree") +
+  theme(
+    plot.title = element_text(hjust = .5)) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+```
+
+Talk about what the plot shows about your explanatory variable
+
+The most common response to the question, "Highest Degree of respondent" is High School.  This is an ordinal variable because the different levels of education go in order from "Less than high School" to "Graduate [degree]." This graph shows that these data are not normally distributed.  This combined with "High School" being the mode makes me think that a large percentage of people with High School degrees worked 40 hours last week [from the time of the survey.]
+
+## Bivariate Analysis
+
+```{r bivariate table 1, include = TRUE, echo = TRUE}
+
+# bivariate table showing relationship between two variables
+# appropriate statistical test between these two variables
+
+bvtable.x <- ks.pd |>
+  group_by(preteen, hrs1) |>
+  summarise(n = n(), .groups = "drop") |>
+  mutate(prop = n / sum(n)) |>  
+  select(preteen, hrs1, prop) |>
+  pivot_wider(
+    names_from = preteen,
+    values_from = prop,
+    values_fill = 0
+  ) |>
+  mutate(across(where(is.numeric), ~ round(.x, 4)))
+
+kable(bvtable.x, caption = "Conditional Probability of Hours Worked by number of Preteens in House")
+
+cor(ks.pd$preteen, ks.pd$hrs1, method = "pearson")
+
+```
+
+```{r bivariate plot 1, fig.height=4, fig.width=6, include = TRUE, echo = TRUE}
+
+# bivariate plot showing relationship between two variables
+
+ggplot(ks.pd, aes(x = hrs1, y = preteen)) + geom_jitter()
+
+```
+
+What do the results from the statistical test and the bivariate plot show about the relationship between these two variables?
+
+The correlation value of -0.07288417 means that there is almost no relationship between the variables hrs1 and preteen.  As one variable increases, the other decreases very slightly.  The scatterplot shows a slight difference between the tails of the plot in that there are some people with 1, 2, or 3 preteens in their house who worked fewer than 25 hours last week.  However, there are no people with 2 or 3 preteens in the house who also worked 75 or more hours last week.
+
+
+```{r bivariate table 2, include = TRUE, echo = TRUE}
+
+# bivariate table showing relationship between two variables
+# appropriate statistical test between these two variables
+
+bvtable.z <- ks.pd |>
+  group_by(hrs1, degree) |>  
+  summarize(n=n()) |> 
+  pivot_wider(names_from = degree, values_from = n)
+
+kable(bvtable.z, caption = "Count of Hours Worked by Highest Degree Held")
+
+anova1 <- aov(hrs1~degree, ks.pd) 
+
+summary(anova1) 
+
+```
+
+
+
+```{r bivariate plot 2, fig.height=4, fig.width=6, include = TRUE, echo = TRUE}
+
+# bivariate plot showing relationship between two variables
+
+ggplot(data = ks.pd, aes(x = degree, y = hrs1)) + 
+  stat_boxplot(geom="errorbar",width=0.2) + 
+  geom_boxplot(outlier.shape = NA, position = position_dodge(width = 0.8)) +
+  labs(x = "Highest Degree Held",
+       y= "Hours Worked Last Week",
+       title= "Hours Worked by Degree Held") #+
+  #ylim(c(0,80))
+
+```
+
+What do the results from the statistical test and the bivariate plot show about the relationship between these two variables?
+
+The ANOVA test yields a p-value of 0.279, which is greater than 0.05.  This indicates that there is no statistically significant difference in the means of hours worked last week when grouped by highest degree obtained.  Additionally, if you look at the box and whisker plots of hours worked last week grouped by highest degree obtained, the thick black horizontal lines in each box (which are the median values of each group) appear to be the same or almost the same as each other.  One other interesting thing about the box and whisker plots is that it does show that High School graduates have the largest range in hours worked last week.
+
+## Multivariate Analysis
+
+```{r linear regression models, include = FALSE, include = TRUE, echo = TRUE}
+# change to include=TRUE for creating the appendix
+
+# bivariate regression model code
+# multivariate regression model code
+
+bvmodel <- glm(hrs1 ~ degree, data = ks.pd, family = "gaussian") # bivariate model 
+
+mvmodel <- glm(hrs1 ~ degree + preteen, data = ks.pd, family = "gaussian") # multivariate model
+
+```
+
+
+```{r linear regression, include = TRUE, echo = TRUE}
+
+# table showing bivariate regression and multivariate regression
+# can also be two separate tables
+
+summary(bvmodel)
+
+```
+```{r linear regression 2, echo = TRUE}
+
+summary(mvmodel)
+
+```
+
+Interpret **EVERY** coefficient in the bivariate and multivariate regression table:
+
+1. What does the coefficient say about the relationship between this variable and the outcome?
+
+For the bivariate regression model, the intercept represents the "Less Than High School" degree group. The estimate value of 39.748 means the estimated average number of hours worked last week for this group is 39.748.
+
+High School Graduates are estimated to have worked 1.458 more hours last week than the 39.748 estimated average. 
+
+People with Associate's or Junior College Degrees are estimated to have worked 1.310 more hours last week than the 39.748 estimated average. 
+
+People with Bachelor's Degrees are estimated to have worked 1.153 more hours last week than the intercept.
+
+Finally, people with Graduate Degrees are estimated to have worked 3.705 more hours last week than the intercept. 
+
+xxxxx
+
+For the multivariate regression model, he intercept represents the "Less Than High School" degree group who have 0 preteens in the house. The estimate value of 40.2811 means the estimated average number of hours worked last week for this group is 40.2811.
+
+Like the bivariate regression model, High School Graduates, People with Associate's or Junior College Degrees, and People with Bachelor's Degrees are estimated to have worked fewer than 2 more hours last week compared to the "Less Than High School" degree group.  Once again, people with Graduate Degrees are estimated to have worked 3.4990 more hours last week than the intercept, which is statistically significant.
+
+Additionally, the -1.8585 estimate for "preteen" indicates that have at least 1 preteen in the house will decrease the hours worked last week by 1.8585.
+
+2. Is this relationship statistically significant?
+
+Regarding the bivariate regression model:
+
+For High School Graduates, the p-value of 0.3213 is NOT statistically significant.
+
+For Associate/ Junior College Graduates, the p-value of 0.4881 is NOT statistically significant.
+
+For Bachelor's Degree holders, the p-value of 0.4668 is NOT statistically significant.
+
+For Graduate Degree holders, the p-value of 0.0374 is less than the alpha 0.05, which means that the relationship between having this degree and the number of hours worked last week IS statistically significant.  This supports the idea that people with graduate degrees tend to work more hours.
+
+Regarding the multivariate regression model:
+
+The p values of High School Graduates, Associate/Junior College Graduates, and Bachelor's Degree holders are again not statistically significant, and the p-value for Graduate Degree holders is again statistically significant.
+
+The p-value for "preteen" is also statistically significant, which suggests that having at least one preteen in the house negatively affects the number of hours someone worked last week.
+
+# Conclusions
+
+Discuss the results from the bivariate analysis and the multivariate analysis
+
+- Were your results they similar or different from your expectations?
+
+The results were similar to my expectations in that I was expecting Graduate Degree holders to work more hours.  I was also expecting people with at least 1 preteen to work fewer hours than people without at least one preteen.
+
+- What did you learn when conducting this study?
+
+In 2018, it was most common for people to have worked 40-hours last week across all education groups. The greatest variance in hours worked last week is within the High School Graduates degree group, which is interesting because that could mean High School Graduates have less consistent hours for some reason or reasons.
+
+- How might your findings be significant?
+
+If someone wanted to know what degree they would need to consistently work 40 hours a week (or close to 40 hours a week), then I would tell them getting a bachelor's degree will make it more likely for them to maintain that kind of work schedule instead of going over or under that amount of time.
+
+- How might the results from this study be helpful to other researchers in the future?
+
+Other researchers in the future could use this as a benchmark in time and compare post-COVID-19 data to this data from 2018. I remember reading (and experiencing myself) how much more some people with remote jobs worked during the first years of COVID.  This was partly the result of working from home and spending more time on our jobs because so many non-work activities were cancelled for safety reasons.
+
+**KNIT this document as a .pdf** submit as Final Paper
+
+Afterwards, go through this document and make the appropriate changes to turn this into an appendix.
+Knit that document and submit as Final Paper Appendix
+
